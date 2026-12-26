@@ -250,6 +250,13 @@ fn test_slice() {
 }
 
 #[test]
+fn test_slice_past_the_end() {
+    let slice = Slice::new_to_end(&b"abcd"[..], 10).unwrap();
+    assert_eq!(slice.size().unwrap(), Some(0));
+    assert_eq!(slice.read_at(0, &mut [0; 4]).unwrap(), 0);
+}
+
+#[test]
 fn test_refcell() {
     let mut buf = [0; 3];
 
