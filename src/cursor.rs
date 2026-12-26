@@ -123,7 +123,7 @@ impl<I> Seek for Cursor<I> {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "seek from unknown end",
-                ))
+                ));
             }
         }
         Ok(self.pos)
@@ -254,21 +254,21 @@ impl<I: Size + WriteAt> Write for SizeCursor<I> {
 // We know how to seek from the end for SizeCursor.
 impl<I: Size> Seek for SizeCursor<I> {
     fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
-        let pos = match pos {
-            SeekFrom::Start(p) => p as i64,
-            SeekFrom::Current(p) => self.cursor.pos as i64 + p,
-            SeekFrom::End(p) => match self.get_ref().size() {
-                Err(e) => return Err(e),
-                Ok(None) => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "seek from unknown end",
-                    ))
-                }
-                Ok(Some(s)) => s as i64 + p,
-            },
+        let SeekFrom::End(offset) = pos else {
+            return self.cursor.seek(pos);
         };
-        self.cursor.pos = pos as u64;
+        let Some(size) = self.get_ref().size()? else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "seek from unknown end",
+            ));
+        };
+        self.cursor.pos = size.checked_add_signed(offset).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "seek to a negative or overflowing position",
+            )
+        })?;
         Ok(self.cursor.pos)
     }
 }

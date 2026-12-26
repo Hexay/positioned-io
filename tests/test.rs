@@ -120,6 +120,19 @@ fn test_size_cursor() {
 }
 
 #[test]
+fn test_size_cursor_seek_before_start() {
+    let mut curs = SizeCursor::new(&b"abcd"[..]);
+    assert_eq!(curs.seek(SeekFrom::End(-4)).unwrap(), 0);
+    assert_eq!(curs.seek(SeekFrom::End(-1)).unwrap(), 3);
+
+    for pos in [SeekFrom::End(-5), SeekFrom::Current(-4)] {
+        let err = curs.seek(pos).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::InvalidInput);
+        assert_eq!(curs.position(), 3);
+    }
+}
+
+#[test]
 fn test_clone_size_cursor() {
     let file = Arc::new(RandomAccessFile::open("tests/pi.txt").unwrap());
     let mut curs = SizeCursor::new(file);
